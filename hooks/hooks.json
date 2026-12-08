@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [
+      {
+        "command": "node ./hooks/scripts/beforeSubmitPrompt.js",
+        "description": "Detect PII and block prompt if sensitive data found"
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node ./hooks/scripts/afterFileEdit.js",
+        "description": "Scan edited files for exposed PII and log findings"
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "node ./hooks/scripts/sessionEnd.js",
+        "description": "Generate session audit summary of PII findings"
+      }
+    ]
+  }
+}
