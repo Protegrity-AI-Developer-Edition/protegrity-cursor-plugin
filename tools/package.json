@@ -1,0 +1,13 @@
+{
+  "name": "protegrity-data-protection-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "jest --runInBand",
+    "test:integration": "RUN_INTEGRATION=1 jest --runInBand test/scan"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0",
+    "node-fetch": "^2.6.7"
+  }
+}
