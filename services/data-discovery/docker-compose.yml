@@ -1,0 +1,48 @@
+# Protegrity Data Discovery (classify / transform) on :8580
+#
+# Start:  docker compose -f services/data-discovery/docker-compose.yml up -d --wait
+#
+# Needs the shared network to exist first (the service-recovery rule creates it):
+#   docker network create protegrity-network
+
+networks:
+  protegrity-network:
+    name: ${DOCKER_NETWORK_NAME:-protegrity-network}
+    external: true
+
+services:
+
+  pattern-provider-service:
+    image: ${REGISTRY:-ghcr.io/protegrity-ai-developer-edition}/pattern-provider:${PATTERN_TAG:-2.0.0.320.59776828}
+    container_name: pty-pattern-provider
+    networks:
+      - protegrity-network
+
+  context-provider-service:
+    image: ${REGISTRY:-ghcr.io/protegrity-ai-developer-edition}/context-provider:${CONTEXT_TAG:-2.0.0.242.5041932c}
+    container_name: pty-context-provider
+    networks:
+      - protegrity-network
+
+  classification-service:
+    image: ${REGISTRY:-ghcr.io/protegrity-ai-developer-edition}/classification-service:${CLASSIFICATION_TAG:-2.0.0.374.8047721c}
+    container_name: pty-data-discovery
+    ports:
+      - "${CLASSIFICATION_PORT:-8580}:8050"
+    depends_on:
+      - pattern-provider-service
+      - context-provider-service
+    networks:
+      - protegrity-network
+    environment:
+      - PROVIDERS=[{"name":"Pattern", "address":"http://pattern-provider-service:8051"}, {"name":"Context", "address":"http://context-provider-service:8052"}]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf -X POST http://localhost:8050/pty/data-discovery/v2/classify/text -H 'Content-Type: text/plain; charset=utf-8' -d 'healthcheck'",
+        ]
+      interval: 10s
+      timeout: 30s
+      retries: 5
+      start_period: 30s

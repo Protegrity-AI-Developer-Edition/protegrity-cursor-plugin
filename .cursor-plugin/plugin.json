@@ -1,0 +1,19 @@
+{
+  "name": "protegrity",
+  "displayName": "Protegrity Data Protection",
+  "description": "PII detection, data protection hooks, and protect/unprotect tools powered by Protegrity AI Developer Edition.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Protegrity",
+    "url": "https://www.protegrity.com"
+  },
+  "repository": "https://github.com/Protegrity-AI-Developer-Edition/protegrity-cursor-plugin",
+  "license": "MIT",
+  "keywords": ["pii", "data-protection", "privacy", "protegrity"],
+  "skills": "./skills/",
+  "logo": "assets/logo.svg",
+  "rules": "./rules/",
+  "commands": "./commands/",
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./mcp.json"
+}

@@ -1,0 +1,23 @@
+---
+description: Commands do not run automatically. Check the Protegrity commands whenever a request might match one.
+alwaysApply: true
+---
+
+# Check the Protegrity commands
+
+Skills and agents are normally picked from their descriptions. Commands are not: they only run when the user types them.
+So along with the skills and agents, also check this table. If the user's request matches a command,
+read that command's file and follow it step by step, even if the user did not type the `/` name.
+
+The command files are in this plugin's `commands/` folder, not in the user's workspace. Find the plugin folder
+(look under `~/.cursor/plugins/`) instead of assuming a path.
+
+| Command | What it does | Use it when the user asks to... |
+|---|---|---|
+| `/build-secure-agent` | Scaffolds a complete AI agent project with Protegrity protection built in at every stage (input, retrieval, reasoning, tools, output, audit) | build, write, create or scaffold an AI agent, chatbot or assistant, for example "write me code that builds a secure agent for healthcare" |
+| `/analyze-data-sensitivity` | Analyzes a file for sensitive data, then redacts or protects it based on the user's choice | check a file for PII or sensitive data and clean it up |
+| `/unprotect-text` | Restores the original values in a previously protected file | unprotect, detokenize or restore a protected file |
+
+When a request matches a command, say which command you are following, then follow its file.
+When a request does not match any command, carry on as normal.
+Do not write the agent, or run the analysis, from scratch when a command already covers it.
