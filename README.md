@@ -192,8 +192,7 @@ Complete the browser sign-in when Cursor requests authorization. Standard MCP wo
 | `unprotect_bulk` | Recovers up to 500 values sharing one data element per call. | **You ask:**<br>"Restore both tokens from the previous batch using the same email data element."<br><br>**You get:** per-value recovery results and any failures; irreversible masking cannot be restored. |
 
 > [!NOTE]
-> The bundled connection points to a test MCP endpoint. Check the configured service before using real data.
-> Selected values are sent to the remote service for protection or recovery.
+> Selected values are sent to the Protegrity MCP service for protection or recovery. Confirm the configured endpoint before working with real data.
 
 [Connection configuration](mcp.json) &middot; [Data elements, roles and tool guidance](rules/protegrity-mcp-tools.mdc)
 
@@ -301,8 +300,7 @@ Review local PII findings before choosing redaction or protection. Save transfor
 Sign in through the chat flow and approve tool calls when prompted. Protect and unprotect need no Docker; file scanning uses Docker, and the agent guides you through any missing setup.
 
 > [!NOTE]
-> The bundled MCP configuration uses a test endpoint. Keep this first run to fictional data and confirm
-> your organization's approved endpoint before working with real records.
+> Keep this first run to fictional data and confirm your organization's approved endpoint before working with real records.
 
 ---
 

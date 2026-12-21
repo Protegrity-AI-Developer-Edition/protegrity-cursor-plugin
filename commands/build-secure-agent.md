@@ -31,7 +31,7 @@ Ask the user:
 1. **SSO** — sign in once with Google or GitHub in the browser (`pty auth login`). No email, password or API key goes in `.env`.
 2. **API keys** — use the Developer Edition email, password and API key in `.env`.
 
-Remember the answer as the **auth method** (`sso` or `api-key`). The generated Python code is the same for both, because the SDK works out which credentials to use. Only these parts differ: `.env`, `requirements.txt`, the README setup steps, the run steps in Step 4, and the tokenization check in Step 5b-2.
+Remember the answer as the **auth method** (`sso` or `api-key`). The generated Python code is the same for both, because the SDK works out which credentials to use. Only these parts differ: `.env`, the README setup steps, the run steps in Step 4, and the tokenization check in Step 5b-2.
 
 ---
 
@@ -501,17 +501,7 @@ TRANSFORM_URL=http://localhost:8580/pty/data-discovery/v2/transform/label
 
 ### `requirements.txt`
 
-**Auth method `api-key`:**
-
 ```
-protegrity-ai-developer-python
-requests
-```
-
-**Auth method `sso`:** use this SDK build (it includes the `pty auth login` sign-in). It is installed from TestPyPI for now, with all other packages still coming from PyPI.
-
-```
---extra-index-url https://test.pypi.org/simple/
 protegrity-ai-developer-python
 requests
 ```
@@ -522,7 +512,7 @@ Generate a README with:
 - Project title matching the domain (e.g., "Secure Chatbot", "Healthcare Agent", "Banking Agent")
 - Layout tree
 - Prerequisites (Docker for the Discovery service, Python 3.11+)
-- Setup steps for the chosen auth method: `api-key` is fill `.env`, then `pip install -r requirements.txt`; `sso` is `pip install -r requirements.txt`, set the two endpoint variables, then `pty auth login` (the same steps as in Step 4)
+- Setup steps for the chosen auth method: `api-key` is fill `.env`, then `pip install -r requirements.txt`; `sso` is `pip install -r requirements.txt`, then `pty auth login` (the same steps as in Step 4)
 - Run command (`python3 main/agent.py`)
 - Brief explanation of the 6 protection gates
 
@@ -545,12 +535,9 @@ Then tell the user how to run it, using the steps for the auth method chosen in 
 **Auth method `sso`:**
 
 1. Install dependencies: `pip install -r requirements.txt`
-2. Set the Protegrity endpoints, in the same terminal you will use for the next steps:
-   - `export PTY_DE_PORTAL_URL=https://account-test.developer-edition.protegrity.com`
-   - `export DEV_EDITION_HOST=api-test.developer-edition.protegrity.com`
-3. Sign in: `pty auth login` (on a remote machine or container use `pty auth login --no-browser`, open the link on any device and paste the code). Check it with `pty auth status`.
-4. Start the Discovery service (same command as in the `api-key` steps above)
-5. Run: `python3 main/agent.py`
+2. Sign in: `pty auth login` (on a remote machine or container use `pty auth login --no-browser`, open the link on any device and paste the code). Check it with `pty auth status`.
+3. Start the Discovery service (same command as in the `api-key` steps above)
+4. Run: `python3 main/agent.py`
 
 Make the last line of your message this question, with nothing after it:
 
@@ -575,7 +562,7 @@ For every entity in `tokenize_entities`, check that it has an entry in `ENTITY_T
 ### 5b-2. Tokenization check (only if credentials are set)
 
 - **Auth method `api-key`:** check whether `DEV_EDITION_EMAIL`, `DEV_EDITION_PASSWORD` and `DEV_EDITION_API_KEY` in `secure-agent/.env` are non-empty. Check only whether each one is set. Never print, log or quote the values.
-- **Auth method `sso`:** the SDK already on the machine may be the API-key build, which has no `pty auth login`. So first create a virtual environment at `secure-agent/.venv` and run `pip install -r requirements.txt` in it. Run every Python command and `pty` command in the rest of Step 5 from that environment. If the install fails, report "Sanity check not completed: could not install requirements.txt (<reason>)" and stop. Then run `pty auth status` (with `PTY_DE_PORTAL_URL` and `DEV_EDITION_HOST` set as in Step 4). The user counts as signed in when it reports `Auth mode: sso`. Do not print or quote the API key line. If it says "Not signed in", sign the user in yourself:
+- **Auth method `sso`:** the SDK already on the machine may be the API-key build, which has no `pty auth login`. So first create a virtual environment at `secure-agent/.venv` and run `pip install -r requirements.txt` in it. Run every Python command and `pty` command in the rest of Step 5 from that environment. If the install fails, report "Sanity check not completed: could not install requirements.txt (<reason>)" and stop. Then run `pty auth status`. The user counts as signed in when it reports `Auth mode: sso`. Do not print or quote the API key line. If it says "Not signed in", sign the user in yourself:
   1. Start `pty auth login` (without `--no-browser`) in a **background terminal** (the shell tool with `block_until_ms` set to 0), from the `.venv`, with its output going to a temporary file. It listens on a local port and the browser sends the sign-in back to it, so the user pastes nothing. It waits up to 5 minutes. Do not wait for it and do not poll it.
   2. Read the output file once. In your next chat message, tell the user what to do and include the full sign-in link ("If it does not open, visit this link") as a clickable link. The user cannot see tool output, so a link that only appears in a command's output does not count, and "I'll get the link" or "I started the sign-in" without the link does not count. Use this wording, with the real link filled in:
 
