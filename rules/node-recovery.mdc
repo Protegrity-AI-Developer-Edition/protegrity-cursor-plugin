@@ -1,0 +1,45 @@
+---
+description: Handle a missing or too old Node.js when one of the plugin's node tools fails
+alwaysApply: true
+---
+
+# Node.js recovery
+
+The plugin's command-line tools (`node tools/src/...`) need Node.js 18 or newer on the user's PATH. Do **not** check for Node before running them. Run the tool as the command or skill says. Follow this procedure only when a `node` command fails with one of the signals below.
+
+## 1. Error signals
+
+| Signal | Likely cause |
+|---|---|
+| `node: command not found`, `node: not found`, exit code 127 | Node.js is not installed, or not on the PATH |
+| A crash from the shell's "command not found" helper (for example a Python traceback mentioning `CommandNotFound`) after a `node` command | Node.js is not installed, or not on the PATH |
+| `/usr/bin/env: 'node': No such file or directory` | Node.js is not installed, or not on the PATH |
+| `SyntaxError` (for example `Unexpected token`) or a message that the Node version is not supported, raised by a file under `tools/` | Node.js is older than 18 |
+
+`MODULE_NOT_FOUND` for a file under `tools/src/` is **not** a Node problem. It means the command ran from the wrong folder. Use the plugin root as the command says.
+
+## 2. Confirm
+
+Run `command -v node && node --version` once.
+
+- **It prints v18 or higher:** Node.js is fine and the failure has another cause. Handle that error normally and do not use the rest of this procedure.
+- **Anything else** (no output, a non-zero exit, an error or traceback, or a version below 18): go to step 3.
+
+## 3. Tell the user and offer to install
+
+Do not run any other `node tools/...` command yet. Do not do the same work another way (no Python scripts, no `curl`, no editing the file by hand). Tell the user:
+
+> Node.js 18 or newer is required for this step and was not found on your PATH.
+
+Add one line saying which version you found, or "No Node.js was detected" if there was none. Then follow the **prerequisite-install** rule: offer "I can install this for you. Want me to?" and, if the user agrees, install Node.js for their platform. If they say no, show the steps and wait. After the install passes the verify step, tell the user to restart Cursor so the hooks find Node, and carry on with the task.
+
+## Not affected
+
+The Protegrity MCP tools (`protect`, `unprotect`, `protect_bulk`, `unprotect_bulk`) do not use Node.js. A failure there is never a Node problem.
+
+## Do NOT
+
+- Do NOT run `node --version` before the first `node` command. Only confirm after a failure.
+- Do NOT check again in the same task once Node has been confirmed.
+- Do NOT install Node.js without the user's approval.
+- Do NOT start Docker services or retry the tool in a loop because Node is missing.

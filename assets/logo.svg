@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="32" height="32" viewBox="0 0 360.72 360.72" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="linear-gradient" x1="57.1718" y1="-33.0082" x2="303.5482" y2="393.7282" gradientUnits="userSpaceOnUse">
+      <stop offset=".4026" stop-color="#009245"/>
+      <stop offset=".4707" stop-color="#059442"/>
+      <stop offset=".5585" stop-color="#159c3c"/>
+      <stop offset=".657" stop-color="#30a831"/>
+      <stop offset=".7634" stop-color="#55b922"/>
+      <stop offset=".8749" stop-color="#84cf0e"/>
+      <stop offset=".95" stop-color="#a8e000"/>
+    </linearGradient>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g>
+      <rect width="360.72" height="360.72" fill="url(#linear-gradient)"/>
+      <path d="M272.5722,152.3852c0-46.7575-35.8109-80.8322-77.9515-80.8322-23.8263,0-45.7502,14.0375-57.5055,31.0414l-24.9817-25.0064-.1573-.1284c-.0542-.0441-.1167-.0753-.1726-.1172l-6.1521-6.1377c-.2929-.237-.627-.344-.9537-.3447-.7971-.0015-1.5499.6308-1.5499,1.5548v232.4452h43.5199v-80.4532c13.0884,12.2185,29.6327,18.6188,48.3904,18.6188,44.9145,0,77.5141-35.6261,77.5141-84.7117v-5.9286ZM232.8753,158.0452c0,27.322-19.75,46.5616-45.7728,46.5623-25.6764,0-44.3718-19.1703-44.3718-46.5623,0-27.1321,18.4259-46.5625,44.3718-46.5625,26.0151.0012,45.7729,19.5087,45.7729,46.5625h0Z" fill="#fff"/>
+    </g>
+  </g>
+</svg>

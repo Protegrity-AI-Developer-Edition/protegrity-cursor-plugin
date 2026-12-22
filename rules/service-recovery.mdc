@@ -1,0 +1,116 @@
+---
+description: Handle Docker service recovery for Protegrity services
+alwaysApply: true
+---
+
+# Service Recovery
+
+When any Protegrity service is unreachable (`fetch failed`, `ECONNREFUSED`, connection timeout), follow this procedure before telling the user the service is down.
+
+The Discovery service has its own compose file at `services/data-discovery/docker-compose.yml`. Start it only when the task needs it.
+
+---
+
+## 1. Resolve the plugin root
+
+Use Glob or Shell to search for the plugin. Look in `~/.cursor/plugins/` (any subfolder: local, installed, cache) and the current workspace for a directory containing `services/data-discovery/docker-compose.yml` or `tools/src/classify/run.js`.
+
+Do NOT hardcode paths. The plugin can live anywhere.
+
+---
+
+## 2. Check Docker prerequisites
+
+Run these checks (with `required_permissions: ["all"]`):
+
+| Check | Command | If fails |
+|-------|---------|----------|
+| Docker installed | `docker --version` | Follow the **prerequisite-install** rule: tell the user Docker is missing, offer to install it for their platform with their approval, then carry on. |
+| Compose v2.30+ | `docker compose version` — parse the version number | Follow the **prerequisite-install** rule ("Docker Compose below v2.30"). |
+| Daemon running | `docker info` | Follow the **prerequisite-install** rule ("Start the Docker engine") for the user's platform. Wait until `docker info` works. |
+
+If all pass, proceed to step 3.
+
+---
+
+## 3. Work out which services the task needs
+
+The plugin has one local service, **Data Discovery**. Start it when the task uses Discovery: classify, redact/transform, scan, assess, `/analyze-data-sensitivity`, the PII hooks, `privacy-reviewer` or `security-auditor`.
+
+The protect and unprotect tools use the hosted Protegrity MCP server. They need no local service.
+
+Containers of the `data-discovery` service: `pty-data-discovery`, `pty-pattern-provider`, `pty-context-provider`.
+
+---
+
+## 4. Check container state
+
+```bash
+docker ps -a --filter "name=pty-" --format "{{.Names}}\t{{.Status}}"
+```
+
+Look only at the Discovery containers (step 3).
+
+- If they exist and are running: the issue is something else (network, port conflict). Check logs.
+- If they exist but stopped: start them (step 5).
+- If they do not exist: start from scratch (step 5).
+
+---
+
+## 5. Start services
+
+All commands run from the plugin root (resolved in step 1). Use `required_permissions: ["all"]`.
+
+**5a. Make sure the shared network exists** (all services share it, and every compose file expects it to already exist):
+
+```bash
+docker network inspect "${DOCKER_NETWORK_NAME:-protegrity-network}" >/dev/null 2>&1 || docker network create "${DOCKER_NETWORK_NAME:-protegrity-network}"
+```
+
+**5b. Start the Discovery service:**
+
+```bash
+docker compose -f services/data-discovery/docker-compose.yml up -d --wait --wait-timeout 180
+```
+
+`--wait` returns only after the service's health check passes.
+
+If the command fails or times out, run `docker logs <container>` for the failing container and report the error to the user.
+
+---
+
+## 6. Verify health
+
+After starting, confirm Discovery responds:
+
+| Service | Health check |
+|---------|-------------|
+| Data Discovery | `curl -s http://localhost:8580/pty/data-discovery/v2/classify/text -X POST` returns non-connection-error |
+
+If healthy, retry the original operation.
+
+---
+
+## 7. Error-to-action mapping
+
+| Error signal | Action |
+|---|---|
+| `fetch failed` / `ECONNREFUSED` on any port | Run steps 1-6 above |
+| `docker: command not found` | Follow the **prerequisite-install** rule: offer to install Docker for the user's platform |
+| `Cannot connect to the Docker daemon` | Follow the **prerequisite-install** rule ("Start the Docker engine") for the user's platform |
+| Container in `Restarting` state | Run `docker logs <container>` and report the error to user |
+| Image pull fails (auth/network) | Tell user: "Cannot pull Protegrity images. Check network access to ghcr.io/protegrity-ai-developer-edition". On macOS with a certificate or platform error, offer the macOS settings in the **prerequisite-install** rule (step 5). |
+| Port already in use | Tell user which port conflicts and suggest stopping the conflicting process |
+| `network ... declared as external, but could not be found` | Run step 5a to create the shared network, then retry |
+| `container name "/pty-..." is already in use` | A container from an older setup is holding the name. Tell the user which one and ask before running `docker rm -f <name>`, then retry |
+
+---
+
+## 8. Do NOT
+
+- Do NOT tell the user "the service is down" without first attempting recovery
+- Do NOT hardcode any plugin path — always search dynamically
+- Do NOT ask the user to clone the protegrity-ai-developer-edition repo — the compose files are bundled in the plugin
+- Do NOT run `docker compose` from the workspace root — always run from the plugin root with `-f services/data-discovery/docker-compose.yml`
+- Do NOT start Discovery when the task does not need it
+- Do NOT run a bare `docker compose up -d` — there is no single compose file any more

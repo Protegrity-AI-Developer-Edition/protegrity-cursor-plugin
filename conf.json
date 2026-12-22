@@ -1,0 +1,6 @@
+{
+  "data_discovery": {
+    "classify_endpoint": "http://localhost:8580/pty/data-discovery/v2/classify/text",
+    "transform_endpoint": "http://localhost:8580/pty/data-discovery/v2/transform/label"
+  }
+}

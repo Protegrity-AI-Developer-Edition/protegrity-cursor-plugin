@@ -1,0 +1,137 @@
+---
+description: How to use Protegrity MCP protect/unprotect tools - data elements, RBAC users, and entity mapping
+alwaysApply: true
+---
+
+# Protegrity MCP Tools
+
+Use the `protect` and `unprotect` MCP tools from the Protegrity MCP server to tokenize or detokenize sensitive data.
+
+## Finding the Protegrity MCP server
+
+Do not hardcode a server name. The plugin's `mcp.json` registers the server under the key `protegrity`, but Cursor's full server id adds a prefix that depends on how the plugin was installed (for example `plugin-protegrity-data-protection-protegrity` when the plugin folder is `protegrity-data-protection`). Look the server up in the available MCP servers and pick the one that exposes `protect`, `protect_bulk`, `unprotect`, and `unprotect_bulk`. Everywhere in this plugin, "the Protegrity MCP server" means that server.
+
+## Picking the right `data_element`
+
+Match the input data to the correct data element. The data element determines the protection method (tokenization, FPE, encryption, masking).
+
+### Entity-to-data-element mapping
+
+| Entity / Input Type | data_element | Notes |
+|---|---|---|
+| Person name | `name` | Use `name_de` for German, `name_fr` for French |
+| Email address | `email` | Preserves domain (e.g. `@gmail.com`) |
+| Social Security Number | `ssn` | US SSN format |
+| Credit card number | `ccn` | Use `ccn_bin` to keep the 8-digit BIN visible |
+| Phone number | `phone` | |
+| Street address | `address` | Use `address_de` / `address_fr` for localized |
+| City name | `city` | |
+| Postal code | `postcode` | Non-US postal codes |
+| ZIP code | `zipcode` | US ZIP codes |
+| IBAN | `iban` | |
+| Passport number | `passport` | |
+| National Insurance Number (UK) | `nin` | |
+| Date or datetime | `datetime` | Formats: YYYY/MM/DD or YYYY/MM/DD HH:MM:SS. Use `datetime_yc` to leave year visible |
+| Integer (4 bytes) | `int` | Use `short` for 2-byte, `long` for 8-byte |
+| Numeric string | `number` | May produce leading zeroes |
+| Alphanumeric string | `string` | General-purpose tokenization |
+| Long free-form text | `text` | Uses encryption, not tokenization. Encode as hex/base64 |
+| Mask all characters | `mask` | Output is all `*` characters. Irreversible |
+| No protection | `no_encryption` | Stores data in the clear |
+
+### FPE (Format Preserving Encryption) elements
+
+Use these when the output must have the same length and character set as the input:
+
+| data_element | Character set |
+|---|---|
+| `fpe_numeric` | Numbers only |
+| `fpe_alpha` | Letters only (a-z, A-Z) |
+| `fpe_alphanumeric` | Letters + numbers |
+| `fpe_latin1_alpha` | Latin-1 supplement + basic Latin |
+| `fpe_latin1_alphanumeric` | Latin-1 supplement + basic Latin + numbers |
+
+### Fallback rules
+
+If the input type is ambiguous:
+- Unknown alphanumeric text -> `string`
+- Unknown numeric value -> `number`
+- Long multi-sentence text -> `text`
+
+## RBAC users (`policy_user`)
+
+| policy_user | Protect | Unprotect | When to use |
+|---|---|---|---|
+| `superuser` | All elements | All elements (returns original value) | Testing and demos only |
+| `admin` | All elements | Returns the protected value, not original. `text` returns null | When you need protect-only access |
+| `marketing` | All elements | No access | Protect-only workflows |
+| `finance` | No access | No access | Cannot protect or unprotect |
+| `hr` | No access | No access | Cannot protect or unprotect |
+
+Default to `superuser` unless the user specifies a role.
+
+## Discovery API entity-to-data-element mapping
+
+When the Discovery API classifies a file, it returns entity types like `PERSON`, `EMAIL_ADDRESS`, etc. Map them to `data_element` values for `protect_bulk`:
+
+| Discovery entity type | data_element |
+|---|---|
+| `PERSON` | `name` |
+| `EMAIL_ADDRESS` | `email` |
+| `SOCIAL_SECURITY_ID` | `ssn` |
+| `CREDIT_CARD` | `ccn` |
+| `PHONE_NUMBER` | `phone` |
+| `ADDRESS` | `address` |
+| `CITY` | `city` |
+| `ZIPCODE` | `zipcode` |
+| `IBAN` | `iban` |
+| `PASSPORT` | `passport` |
+| `DATE` | `datetime` |
+| `URL` | `string` |
+| `USERNAME` | `string` |
+| `DRIVER_LICENSE` | `string` |
+| `PASSWORD` | `string` |
+| `IP_ADDRESS` | `string` |
+| `MAC_ADDRESS` | `string` |
+
+Any entity type not listed above defaults to `string`.
+
+## `protect_bulk` operational limits
+
+- **Max 500 values per call.** If you have more, split into batches of 500 and call multiple times.
+- **All values in one call must share the same `data_element`.** Group values by type before calling.
+- **Keep each call under 1 MB of input data.** This is rarely an issue unless individual values are very large (e.g. full documents).
+- **Errors are per-value.** The response includes a `protected` array and an `errors` array of per-value status codes. For `protect_bulk`, code `6` means success. For `unprotect_bulk`, code `8` means success. Treat any other code as a failure for that value and report it. Do not retry.
+
+## Important rules
+
+- **MCP is the only way to protect or unprotect.** All protect/unprotect calls must go through `CallMcpTool` on the Protegrity MCP server. Do not use Python scripts, `curl`, direct API calls, environment variables, or any other method. The user's machine does not have Protegrity credentials -- the MCP server handles authentication via OAuth.
+- **No credentials on the user's machine.** Do not look for, reference, or ask about `DEV_EDITION_EMAIL`, `DEV_EDITION_PASSWORD`, `DEV_EDITION_API_KEY`, or any `.env` file. These do not exist on the user's system. Authentication is handled entirely by the MCP server's OAuth flow.
+- The `data_element` used for `unprotect` must match the one used during `protect`. If you don't know which data element was used, ask the user.
+- Only `superuser` can unprotect to the original value. All other roles get back the protected token or null.
+- For bulk data where the entity type is unknown, use Protegrity's Discovery API to classify first, then map entities to data elements using the table above.
+- Do not retry failed `protect_bulk` calls. Record failures and report them to the user.
+
+## Examples
+
+Protect a person's name:
+```
+protect(text="John Smith", data_element="name", policy_user="superuser")
+```
+
+Protect an email (preserves domain):
+```
+protect(text="john@example.com", data_element="email", policy_user="superuser")
+```
+
+Protect a credit card number (keep BIN visible):
+```
+protect(text="4111111111111111", data_element="ccn_bin", policy_user="superuser")
+```
+
+Unprotect a previously protected name:
+```
+unprotect(text="Jx9kLmNp", data_element="name", policy_user="superuser")
+```
+
+Reference: https://developer.docs.protegrity.com/docs/data_element/

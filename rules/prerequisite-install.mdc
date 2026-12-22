@@ -1,0 +1,136 @@
+---
+description: Guide the user to install missing Node.js, Docker, Docker Compose or Python for their platform, and offer to install it for them with their approval
+alwaysApply: true
+---
+
+# Prerequisite install
+
+The plugin needs **Node.js 18+** (hooks and `tools/`) and **Docker with Compose v2.30+** (Data Discovery). **Python 3.11+ with pip and venv** is needed only for `/build-secure-agent` and the Protegrity SDK it installs. The Protegrity MCP tools need none of these.
+
+## When this applies
+
+Only **after a command has failed** and the error shows that Node or Docker is missing, too old, or not running. Run the tool first, exactly as the command or skill says. Do not check, install or ask about prerequisites before that.
+
+| Failure signal | What it means |
+|---|---|
+| `node: command not found`, `node: not found`, exit code 127 on a `node` command | Node.js missing (handled by the **node-recovery** rule, which sends you here) |
+| `docker: command not found` | Docker missing |
+| `Cannot connect to the Docker daemon` | Docker installed but not running |
+| `fetch failed` or `ECONNREFUSED` on a Protegrity service port, then a failed Docker check | Docker or the services are down (handled by the **service-recovery** rule, which sends you here) |
+| `docker compose` reports a version below 2.30 | Compose too old |
+| `python3: command not found`, `python: command not found`, or on Windows the Microsoft Store opening instead of Python | Python missing |
+| `No module named pip`, `pip: command not found` | pip missing |
+| `ensurepip is not available`, `The virtual environment was not created successfully`, `No module named venv` | The venv package is missing (common on Ubuntu and Debian) |
+| `ERROR: Package ... requires a different Python: 3.x not in '>=3.11'`, or `python3 --version` shows below 3.11 | Python too old (macOS's built-in `python3` is often 3.9) |
+| `error: externally-managed-environment` | Not a missing install: Python wants a virtual environment (Ubuntu 24.04, Debian 12, recent Homebrew). Create one (see Python below) and install into it. |
+
+If none of these happened, this rule does not apply, even when the task uses Node or Docker. Do not mention prerequisites.
+
+## The flow
+
+1. **Find the platform** (step 1 below) and what is missing.
+2. **Tell the user** what is missing and why the task needs it, in plain words.
+3. **Offer:** "I can install this for you. Want me to?" Wait for the answer.
+   - **Yes:** do the install steps for their platform (step 3). Run only what the user approved.
+   - **No:** show the same steps so the user can do them, then wait.
+4. **Verify** (step 4), then **carry on** with what the user originally asked for, as if nothing happened.
+
+## Rules for installing
+
+- **Never install without approval.** Show what you will run and what it does before running it.
+- **Never run `sudo` yourself.** It asks for a password you cannot type. Give the exact command, ask the user to run it in their own terminal, and wait for them to say it is done.
+- **Do not run a downloaded script you have not shown the user** (for example `curl ... | sh`).
+- **Do not change settings the task does not need.** Apply the macOS settings in step 5 only when the matching error appears.
+- If a step needs a graphical installer or admin approval (Docker Desktop), guide the user. Do not try to get around it.
+
+## 1. Find the platform
+
+| What to run | What it tells you |
+|---|---|
+| `uname -s` | `Linux` or `Darwin` (macOS). On Windows without WSL there is no `uname`: use PowerShell and `winget`. |
+| `echo $WSL_DISTRO_NAME` or `grep -i microsoft /proc/version` | Non-empty or a match means **WSL**. |
+| `uname -m` | On macOS: `arm64` is Apple Silicon, `x86_64` is Intel. |
+| `docker context show`, `docker info --format '{{.OperatingSystem}}'` (only if `docker` exists) | `colima` means Colima. "Docker Desktop" means Docker Desktop (including its WSL integration). Anything else is Docker Engine. |
+| `cat /etc/os-release` | The Linux distribution. |
+
+## 2. Options to consider
+
+Starting points for what to propose in step 3, not a fixed answer. The agent proposes, the user chooses.
+
+| Platform | Node.js | Docker | Python 3.11+ |
+|---|---|---|---|
+| Linux | nvm | Docker Engine | Best option for the distribution (you propose, the user chooses) |
+| WSL | nvm (inside WSL) | Docker Engine inside WSL, **or** Docker Desktop on Windows with WSL integration | Same as Linux, inside WSL |
+| macOS | nvm or Homebrew | Docker Desktop **or** Colima | Best option for macOS (you propose, the user chooses) |
+| Windows without WSL | `winget` | Docker Desktop | Best option for Windows (you propose, the user chooses) |
+
+If the user has no preference between two Docker choices, recommend the one already half set up on their machine, and otherwise Docker Desktop on Windows and macOS and Docker Engine on Linux and WSL.
+
+## 3. Install steps
+
+We do not prescribe the install commands. Use your own knowledge of the user's platform and the official documentation, which changes over time. For each missing prerequisite: say what is missing, give the user the two or three **best ways** to get it with a short line on the trade-off of each (mark the one you recommend), and let them choose. If they want you to do it, follow the approval rules above. If the way they chose needs `sudo` or admin rights, give the exact command and ask them to run it.
+
+What each way must end up with (these are Protegrity's requirements, not suggestions):
+
+### Node.js 18 or newer
+
+- `node --version` shows v18 or higher in a **new** shell.
+- Prefer a way that needs no admin rights (a version manager such as nvm, or the platform's package manager).
+- Tell the user to **restart Cursor** afterwards, because the open window still has the old PATH and the hooks would not find Node. In your own shell, load it first (for nvm: `. ~/.nvm/nvm.sh`).
+
+### Python 3.11 or newer, with pip and venv
+
+We do not prescribe how to install Python. Use your own knowledge of the user's platform and package managers (and the official Python download page, https://www.python.org/downloads/):
+
+1. Say what is missing: Python itself, pip, the venv package, or a version below 3.11.
+2. Give the user the two or three **best ways** to get it on their platform (for example the system package manager, an official installer, or a version manager), with a short line on the trade-off of each. Mark the one you recommend.
+3. Let the user choose. If they want you to do it, follow the approval rules above. If the way they chose needs `sudo` or admin rights, give the exact command and ask them to run it.
+4. Verify (step 4) and carry on.
+
+Two points to keep in mind:
+- On macOS the built-in `python3` is often older than 3.11. On WSL the Python must be installed **inside WSL**. A Windows Python does not work for the Linux tools.
+- **`externally-managed-environment`** is not a missing install. Python wants a virtual environment. Create one next to the project (`python3 -m venv .venv`, then activate it) and install into it. Do not use `--break-system-packages` and do not install into the system Python.
+
+### Docker
+
+- `docker --version`, `docker compose version` and `docker info` all succeed.
+- **Compose must be 2.30 or newer.** Check the version whichever way the user installs. If it is older, offer to upgrade it.
+- Docker Desktop and Colima ask for approval or settings in a graphical window, so guide the user through those. Do not try to get around them.
+- **macOS:** apply the settings in step 5 when the matching error appears.
+- Then start the engine (see "Start the Docker engine" below) and wait until `docker info` works.
+
+## Start the Docker engine
+
+Use this when Docker is installed but "Cannot connect to the Docker daemon". Start it in the way that fits the user's platform, then wait until `docker info` works before going on. For Colima on macOS, the Developer Edition README starts it with:
+
+```
+colima start --vm-type vz --vz-rosetta --memory 8
+```
+
+## 4. Verify
+
+- **Node.js:** `command -v node && node --version` shows v18 or higher (in a new shell).
+- **Docker:** `docker --version`, `docker compose version` (2.30 or newer) and `docker info` all succeed.
+- **Python:** `python3 --version` shows 3.11 or higher, `python3 -m pip --version` works, and `python3 -m venv /tmp/venv-check && rm -rf /tmp/venv-check` succeeds (use `python3.12`, `python3.11` or `py -3.12` if that is the one installed).
+
+If a check fails, say which one and what you saw. Do not claim the install worked. When everything passes, go back to the task and run the step that failed before.
+
+## 5. macOS settings (only when the matching error appears)
+
+These come from the Developer Edition README. Ask before editing any file.
+
+- **Certificate or registry errors when pulling images** (for example from `ghcr.io`):
+  - **Colima:** in `~/.colima/default/colima.yaml`, change `docker: {}` to `docker:` with `insecure-registries:` and `- ghcr.io` under it. Then `colima stop` and start it again.
+  - **Docker Desktop:** in **Settings > Docker Engine**, add `"insecure-registries": ["ghcr.io", "githubusercontent.com"]` to the JSON (keep the existing keys and commas), then **Apply & Restart**. Check with `docker info`.
+- **Error "requested image's platform (linux/amd64) does not match the detected host platform (linux/arm64/v8)":** add `"default-platform": "linux/amd64"` to `~/.docker/config.json`.
+- **Apple Silicon with Docker Desktop:** in **Settings > General**, turn on **Use Virtualization framework** and **Use Rosetta for x86_64/amd64 emulation**.
+
+## Do NOT
+
+- Do NOT use `pip install --break-system-packages`, and do not install packages into the system Python. Use a virtual environment.
+- Do NOT run `node --version`, `docker --version`, `docker info` or `python3 --version` before the first command of a task. Check only after a failure.
+- Do NOT bring up prerequisites when nothing failed.
+- Do NOT install anything the user has not approved.
+- Do NOT run `sudo`, and do not try to work around a password prompt.
+- Do NOT start Docker services the task does not need.
+- Do NOT claim a prerequisite is installed until the verify step passes.
